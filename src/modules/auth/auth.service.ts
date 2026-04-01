@@ -28,7 +28,8 @@ export const signinService = async (
 };
 
 export const signupService = async ({
-  name,
+  first_name,
+  last_name,
   email,
   password,
 }: signupType["body"]): Promise<typeSignUpService> => {
@@ -37,8 +38,12 @@ export const signupService = async ({
 
   try {
     const response = await pool.query(
-      "INSERT INTO users(name,email,password) VALUES($1,$2,$3) RETURNING *",
-      [name, email, hashedPassword]
+      `
+            INSERT INTO users(email,password,first_name,last_name)
+            VALUES($1,$2,$3,$4)
+            RETURNING *
+            `,
+      [email, hashedPassword, first_name, last_name]
     );
 
     const { password: dbPassword, ...userData } = response.rows[0];
