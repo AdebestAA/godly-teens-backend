@@ -1,56 +1,56 @@
 import pool from "../../configs/db";
-import { signupType, typeSignUpService } from "./auth.interface";
+import { signinType, signupType, typeSignUpService } from "./auth.interface";
 import bcrypt from "bcrypt";
+import { generateToken } from "../../utils/token.util";
+
+export const signinService = async (
+  { password }: signinType["body"],
+  user: any
+): Promise<typeSignUpService> => {
+  const isMatch = await bcrypt.compare(password, user.password);
+
+  if (!isMatch) {
+    return {
+      success: false,
+      message: "Invalid credentials",
+      status: 401,
+    };
+  }
+
+  const { password: dbPassword, ...userData } = user;
+  const token = generateToken({ id: userData.id, email: userData.email });
+
+  return {
+    success: true,
+    status: 200,
+    data: { ...userData, token },
+  };
+};
 
 export const signupService = async ({
   name,
   email,
   password,
 }: signupType["body"]): Promise<typeSignUpService> => {
-  // check if email already exists in the database
-
-  const checkEmailExist = await pool.query(
-    `
-  SELECT id FROM users WHERE email = $1
-  `,
-    [email],
-  );
-
-  console.log("email exist", checkEmailExist);
-
-  if (checkEmailExist.rows.length > 0) {
-    return {
-      success: false,
-      message: "email already exist",
-      status: 400,
-    };
-  }
-
-  // hash passowrd
-
   const salt = await bcrypt.genSalt(10);
   const hashedPassword = await bcrypt.hash(password, salt);
 
   try {
     const response = await pool.query(
-      `
-            INSERT INTO users(name,email,password)
-            VALUES($1,$2,$3)
-            RETURNING *
-            `,
-      [name, email, hashedPassword],
+      "INSERT INTO users(name,email,password) VALUES($1,$2,$3) RETURNING *",
+      [name, email, hashedPassword]
     );
 
-    console.log(response.rows);
-    console.log("data submitted");
-    const { password: dbPassword, ...dataRes } = response.rows[0];
+    const { password: dbPassword, ...userData } = response.rows[0];
+    const token = generateToken({ id: userData.id, email: userData.email });
+
     return {
       success: true,
       status: 201,
-      data: dataRes,
+      data: { ...userData, token },
     };
   } catch (error) {
-    console.log(error);
+    console.error("Signup database error:", error);
     return {
       success: false,
       status: 500,

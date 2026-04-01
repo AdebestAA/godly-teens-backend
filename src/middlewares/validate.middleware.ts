@@ -1,11 +1,9 @@
 import { NextFunction, Request, Response } from "express";
-import { ZodError } from "zod";
-import { ZodObject } from "zod";
-import { signupType } from "../modules/auth/auth.interface";
+import { ZodError, ZodObject } from "zod";
 
-export const validate = (schema: ZodObject) => {
+export const validate = (schema: ZodObject<any>) => {
   return (
-    req: Request<{}, {}, signupType["body"]>,
+    req: Request,
     res: Response,
     next: NextFunction,
   ) => {

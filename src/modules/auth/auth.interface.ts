@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { signUpSchema } from "./auth.validation";
+import { signUpSchema, signInSchema } from "./auth.validation";
 
 export type signupType = z.infer<typeof signUpSchema>;
+export type signinType = z.infer<typeof signInSchema>;
 
 export type typeSignUpService = {
   status: number;

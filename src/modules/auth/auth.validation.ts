@@ -9,3 +9,9 @@ export const signUpSchema = z.object({
       .min(4, { message: "password too short" }),
   }),
 });
+export const signInSchema = z.object({
+  body: z.object({
+    email: z.string().email({ message: "enter a valid email address" }),
+    password: z.string().min(1, { message: "password is required" }),
+  }),
+});
