@@ -3,7 +3,8 @@ import { signupType, typeSignUpService } from "./auth.interface";
 import bcrypt from "bcrypt";
 
 export const signupService = async ({
-  name,
+  first_name,
+  last_name,
   email,
   password,
 }: signupType["body"]): Promise<typeSignUpService> => {
@@ -34,11 +35,11 @@ export const signupService = async ({
   try {
     const response = await pool.query(
       `
-            INSERT INTO users(name,email,password)
-            VALUES($1,$2,$3)
+            INSERT INTO users(email,password,first_name,last_name)
+            VALUES($1,$2,$3,$4)
             RETURNING *
             `,
-      [name, email, hashedPassword],
+      [email, hashedPassword, first_name, last_name],
     );
 
     console.log(response.rows);

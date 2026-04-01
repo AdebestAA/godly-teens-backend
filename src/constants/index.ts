@@ -4,3 +4,9 @@ dotenv.config();
 export const db_url = process.env.DATABASE_URL;
 
 export const port = process.env.PORT;
+
+export const resend_key = process.env.RESEND_API_KEY;
+
+export const brevo_password = process.env.BREVO_PASSWORD;
+
+export const brevo_user = process.env.BREVO_USER;
