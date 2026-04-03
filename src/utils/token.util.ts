@@ -1,5 +1,7 @@
 import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
+import crypto from "crypto";
+import { typeGenerateTokenForVerification } from "../types";
 
 dotenv.config();
 
@@ -18,4 +20,25 @@ export const verifyToken = (token: string): any => {
   } catch (error) {
     return null;
   }
+};
+
+export const generateTokenForVerification =
+  (): typeGenerateTokenForVerification => {
+    const rawToken = crypto.randomBytes(32).toString("hex");
+
+    const hashedToken = crypto
+      .createHash("sha256")
+      .update(rawToken)
+      .digest("hex");
+
+    return { rawToken, hashedToken };
+  };
+
+export const hashIncomingCode = (receivedToken: string) => {
+  const hashedReceivedToken = crypto
+    .createHash("sha256")
+    .update(receivedToken)
+    .digest("hex");
+
+  return hashedReceivedToken;
 };

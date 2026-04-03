@@ -1,12 +1,20 @@
 import { z } from "zod";
-import { signUpSchema, signInSchema } from "./auth.validation";
+import {
+  signUpSchema,
+  signInSchema,
+  verifyEmailSchema,
+} from "./auth.validation";
 
 export type signupType = z.infer<typeof signUpSchema>;
 export type signinType = z.infer<typeof signInSchema>;
+export type verifyEmailType = z.infer<typeof verifyEmailSchema>;
 
 export type typeSignUpService = {
   status: number;
   success: boolean;
   message?: string;
-  data?: unknown;
+  data?: {
+    email: string;
+    id: string;
+  };
 };

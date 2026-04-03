@@ -1,10 +1,10 @@
-import { z } from "zod";
+import { string, z } from "zod";
 
 export const signUpSchema = z.object({
   body: z.object({
-    email: z.string().email({ message: "enter a valid email address" }),
-    first_name: z.string().min(1, { message: "field is required" }),
-    last_name: z.string().min(1, { message: "field is required" }),
+    email: z.string().trim().email({ message: "enter a valid email address" }),
+    first_name: z.string().trim().min(1, { message: "field is required" }),
+    last_name: z.string().trim().min(1, { message: "field is required" }),
     password: z
       .string({ message: "password required" })
       .min(4, { message: "password too short" }),
@@ -12,7 +12,14 @@ export const signUpSchema = z.object({
 });
 export const signInSchema = z.object({
   body: z.object({
-    email: z.string().email({ message: "enter a valid email address" }),
+    email: z.string().trim().email({ message: "enter a valid email address" }),
     password: z.string().min(1, { message: "password is required" }),
+  }),
+});
+
+export const verifyEmailSchema = z.object({
+  body: z.object({
+    email: z.string().trim().email({ message: "invalid email" }),
+    token: z.string().trim().min(1, { message: "token not provided" }),
   }),
 });
