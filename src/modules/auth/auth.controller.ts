@@ -5,7 +5,11 @@ import {
   sendVerificationToken,
   saveVerificationToken,
 } from "./auth.service";
-import { signupType, signinType, verifyEmailType } from "./auth.interface";
+import {
+  sendVerificationEmailType,
+  signupType,
+  signinType,
+} from "./auth.interface";
 import { generateTokenForVerification } from "../../utils/token.util";
 import pool from "../../configs/db";
 import { PoolClient } from "pg";
@@ -74,12 +78,104 @@ export const signupController = async (
   }
 };
 
-export const verifyEmailController = (
-  req: Request<{}, {}, verifyEmailType["body"]>,
+export const verifyEmailController = async(
+  req: Request,
   res: Response,
 ) => {
-  res.json({
-    success: true,
-    message: "email verified",
+  const verifyEmail = async () => {
+    const user = (req as any).user;
+    if (!user?.id) {
+      return res.status(400).json({
+        success: false,
+        message: "invalid verification request",
+      });
+    }
+
+    // Update verification state in a single query.
+    await pool.query(
+      `
+        UPDATE users
+        SET is_verified = true,
+            email_verification_token = NULL,
+            email_verification_expires = NULL
+        WHERE id = $1
+      `,
+      [user.id],
+    );
+
+    return res.json({
+      success: true,
+      message: "email verified",
+    });
+  };
+
+  return verifyEmail().catch((error) => {
+    return res.status(500).json({
+      success: false,
+      message: error instanceof Error ? error.message : "something went wrong",
+    });
   });
+};
+
+// Send verification email/link (generates and stores a new token, then sends email via Brevo).
+export const sendVerificationController = async (
+  req: Request<{}, {}, sendVerificationEmailType["body"]>,
+  res: Response,
+) => {
+  const client: PoolClient = await pool.connect();
+
+  try {
+    const { email } = req.body;
+    const user = (req as any).user;
+
+    if (!user?.id) {
+      // Fallback (route should usually set req.user via verifyEmailExist(true))
+      const check = await client.query("SELECT * FROM users WHERE email = $1", [
+        email,
+      ]);
+      if (check.rows.length < 1) {
+        return res.status(404).json({
+          success: false,
+          message: "Email does not exist",
+        });
+      }
+    }
+
+    const resolvedUser = user?.id ? user : null;
+    const userId = resolvedUser?.id;
+    const userEmail = resolvedUser?.email;
+
+    if (!userId || !userEmail) {
+      return res.status(400).json({
+        success: false,
+        message: "invalid verification request",
+      });
+    }
+
+    if (resolvedUser.is_verified) {
+      return res.status(400).json({
+        success: false,
+        message: "email already verified",
+      });
+    }
+
+    const token = generateTokenForVerification();
+
+    await client.query("BEGIN");
+    await saveVerificationToken(userId, token.hashedToken, client);
+    await client.query("COMMIT");
+
+    await sendVerificationToken(userEmail, token.rawToken);
+
+    return res.json({
+      success: true,
+      message: "verification email sent",
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    const message = error instanceof Error ? error.message : "Something went wrong";
+    return res.status(500).json({ success: false, message });
+  } finally {
+    client.release();
+  }
 };

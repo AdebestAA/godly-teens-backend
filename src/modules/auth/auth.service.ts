@@ -87,7 +87,12 @@ export const sendVerificationToken = async (
       html: ` <h2>Verify your email</h2>
           <p>Click the link below to verify you email</p>
 
-         <h1>${client_url}auth/email-verify?token=${rawToken}</h1>
+         <h1>
+          <a href="${client_url}auth/email-verify?email=${
+            email}&token=${rawToken}">
+            Verify email
+          </a>
+         </h1>
         
         `,
     });

@@ -17,6 +17,12 @@ export const signInSchema = z.object({
   }),
 });
 
+export const sendVerificationEmailSchema = z.object({
+  body: z.object({
+    email: z.string().trim().email({ message: "invalid email" }),
+  }),
+});
+
 export const verifyEmailSchema = z.object({
   body: z.object({
     email: z.string().trim().email({ message: "invalid email" }),

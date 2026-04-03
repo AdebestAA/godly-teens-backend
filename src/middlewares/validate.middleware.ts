@@ -1,11 +1,10 @@
 import { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
 import { ZodObject } from "zod";
-import { signupType, verifyEmailType } from "../modules/auth/auth.interface";
 
 export const validate = (schema: ZodObject) => {
   return (
-    req: Request<{}, {}, signupType["body"]>,
+    req: Request,
     res: Response,
     next: NextFunction,
   ) => {
@@ -21,7 +20,7 @@ export const validate = (schema: ZodObject) => {
         params: req.params,
       });
 
-      req.body = parsedValue.body as typeof req.body;
+      req.body = parsedValue.body as any;
 
       next();
     } catch (error: any) {
@@ -41,7 +40,7 @@ export const validate = (schema: ZodObject) => {
 
 export const validateEmail = (schema: ZodObject) => {
   return (
-    req: Request<{}, {}, verifyEmailType["body"]>,
+    req: Request,
     res: Response,
     next: NextFunction,
   ) => {
@@ -57,7 +56,7 @@ export const validateEmail = (schema: ZodObject) => {
         params: req.params,
       });
 
-      req.body = parsedValue.body as typeof req.body;
+      req.body = parsedValue.body as any;
 
       next();
     } catch (error: any) {
