@@ -48,14 +48,33 @@ export const signupService = async (
   const hashedPassword = await bcrypt.hash(data.password, salt);
 
   try {
-    const response = await client.query(
-      `
-            INSERT INTO users(email,password,first_name,last_name)
-            VALUES($1,$2,$3,$4)
-            RETURNING *
-            `,
-      [data.email, hashedPassword, data.first_name, data.last_name],
+    const checkEmailExist = await pool.query(
+      "SELECT * FROM users WHERE email = $1",
+      [data.email],
     );
+    let response;
+    if (!checkEmailExist.rows[0].is_verified) {
+      response = await client.query(
+        `
+            UPDATE users 
+    SET password = $2,
+        first_name = $3,
+        last_name = $4
+    WHERE email = $1
+    RETURNING *
+            `,
+        [data.email, hashedPassword, data.first_name, data.last_name],
+      );
+    } else {
+      response = await client.query(
+        `
+              INSERT INTO users(email,password,first_name,last_name)
+              VALUES($1,$2,$3,$4)
+              RETURNING *
+              `,
+        [data.email, hashedPassword, data.first_name, data.last_name],
+      );
+    }
 
     const { password: dbPassword, ...userData } = response.rows[0];
 
@@ -89,7 +108,8 @@ export const sendVerificationToken = async (
 
          <h1>
           <a href="${client_url}auth/email-verify?email=${
-            email}&token=${rawToken}">
+            email
+          }&token=${rawToken}">
             Verify email
           </a>
          </h1>

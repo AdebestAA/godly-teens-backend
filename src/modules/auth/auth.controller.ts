@@ -41,7 +41,6 @@ export const signupController = async (
 ) => {
   const client: PoolClient = await pool.connect();
 
-  //  sign up fails return
   try {
     await client.query("BEGIN");
     const { status, ...responseData } = await signupService(req.body, client);
@@ -78,10 +77,7 @@ export const signupController = async (
   }
 };
 
-export const verifyEmailController = async(
-  req: Request,
-  res: Response,
-) => {
+export const verifyEmailController = async (req: Request, res: Response) => {
   const verifyEmail = async () => {
     const user = (req as any).user;
     if (!user?.id) {
@@ -173,7 +169,8 @@ export const sendVerificationController = async (
     });
   } catch (error) {
     await client.query("ROLLBACK");
-    const message = error instanceof Error ? error.message : "Something went wrong";
+    const message =
+      error instanceof Error ? error.message : "Something went wrong";
     return res.status(500).json({ success: false, message });
   } finally {
     client.release();

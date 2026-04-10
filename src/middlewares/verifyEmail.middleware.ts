@@ -15,24 +15,33 @@ export const verifyEmailExist = (shouldExist: boolean) => {
     try {
       const checkEmailExist = await pool.query(
         "SELECT * FROM users WHERE email = $1",
-        [email]
+        [email],
       );
+      console.log(checkEmailExist.rows[0].is_verified, "email exists");
 
       const exists = checkEmailExist.rows.length > 0;
+      console.log(exists, "exist");
 
-      if (shouldExist && !exists) {
+      if (checkEmailExist.rows[0].is_verified) {
         return res.status(404).json({
           success: false,
-          message: "Email does not exist",
+          message: "Account is verified Already",
         });
       }
 
-      if (!shouldExist && exists) {
-        return res.status(400).json({
-          success: false,
-          message: "Email already exists",
-        });
-      }
+      // if (shouldExist && !exists) {
+      //   return res.status(404).json({
+      //     success: false,
+      //     message: "Email does not exist",
+      //   });
+      // }
+
+      // if (!shouldExist && exists) {
+      //   return res.status(400).json({
+      //     success: false,
+      //     message: "Email already exists",
+      //   });
+      // }
 
       if (shouldExist && exists) {
         (req as any).user = checkEmailExist.rows[0];
