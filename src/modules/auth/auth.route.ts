@@ -5,23 +5,27 @@ import {
   verifyEmailController,
   sendVerificationController,
 } from "./auth.controller";
-import { validate, validateEmail } from "../../middlewares/validate.middleware";
+import { validate } from "../../middlewares/validate.middleware";
 import {
   signUpSchema,
   signInSchema,
   sendVerificationEmailSchema,
   verifyEmailSchema,
 } from "./auth.validation";
-import { verifyEmailExist } from "../../middlewares/verifyEmail.middleware";
+
 import { emailVerifyMiddleware } from "../../middlewares/email-verify.middleware";
+import {
+  signUpVerifyEmailExistAndIsVerified,
+  verifyEmailExist,
+} from "../../middlewares/verify-email.middleware";
 
 const authRoute = express.Router();
 
-// sign up 
+// sign up
 authRoute.post(
   "/auth/signup",
   validate(signUpSchema),
-  verifyEmailExist(false),
+  signUpVerifyEmailExistAndIsVerified,
   signupController,
 );
 
@@ -36,7 +40,7 @@ authRoute.post(
 // verify email for resend email verification link
 authRoute.post(
   "/auth/verify-email",
-  validateEmail(sendVerificationEmailSchema),
+  validate(sendVerificationEmailSchema),
   verifyEmailExist(true),
   sendVerificationController,
 );
@@ -44,7 +48,7 @@ authRoute.post(
 // email confirmation
 authRoute.post(
   "/auth/verify-email/confirm",
-  validateEmail(verifyEmailSchema),
+  validate(verifyEmailSchema),
   emailVerifyMiddleware,
   verifyEmailController,
 );

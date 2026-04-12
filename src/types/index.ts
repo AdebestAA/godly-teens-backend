@@ -1,3 +1,5 @@
+import { Request } from "express";
+
 export type typeResponse = {
   status: number;
   success: boolean;
@@ -9,3 +11,5 @@ export type typeGenerateTokenForVerification = {
   rawToken: string;
   hashedToken: string;
 };
+
+export type typedRequestType<T> = Request<{}, {}, T>;

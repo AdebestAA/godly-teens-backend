@@ -2,33 +2,20 @@ import { NextFunction, Request, Response } from "express";
 import pool from "../configs/db";
 import { PoolClient } from "pg";
 import { hashIncomingCode } from "../utils/token.util";
+import { typedRequestType } from "../types";
 
 export const emailVerifyMiddleware = async (
-  req: Request<{}, {}, { email: string, token: string }>,
+  req: typedRequestType<{ email: string; token: string }>,
   res: Response,
   next: NextFunction,
 ) => {
-  const rawToken = (req.body as any)?.token;
-  const email = (req.body as any)?.email;
-
-  if (!email || typeof email !== "string") {
-    return res.status(400).json({
-      success: false,
-      message: "email is required",
-    });
-  }
-
-  if (!rawToken || typeof rawToken !== "string") {
-    return res.status(400).json({
-      success: false,
-      message: "token not provided",
-    });
-  }
+  const rawToken = req.body.token;
+  const email = req.body.email;
 
   const client: PoolClient = await pool.connect();
 
   try {
-    const hashedToken = hashIncomingCode(rawToken);
+    const hashedIncoming = hashIncomingCode(rawToken);
 
     const checkUser = await client.query(
       `
@@ -50,9 +37,9 @@ export const emailVerifyMiddleware = async (
 
     // check if user is already verified
     if (user.is_verified) {
-      return res.status(400).json({
+      return res.status(409).json({
         success: false,
-        message: "email already verified",
+        message: "email is already verified",
       });
     }
 
@@ -77,8 +64,15 @@ export const emailVerifyMiddleware = async (
       });
     }
 
-    // compare token (important even if we queried by token)
-    if (hashedToken !== user.email_verification_token) {
+    // // compare token (important even if we queried by token)
+    // console.log("hashed token", hashedToken);
+    // console.log(hashedIncoming === user.email_verification_token);
+    // console.log(hashedIncoming, "hashed incoming");
+    // console.log(user.email_verification_token, "one from email");
+
+    // console.log("email verification token", user.email_verification_token);
+
+    if (hashedIncoming !== user.email_verification_token) {
       return res.status(400).json({
         success: false,
         message: "invalid token",
@@ -86,14 +80,16 @@ export const emailVerifyMiddleware = async (
     }
 
     // Make the user available to the controller for the DB update step
-    (req as any).user = user;
+    req.body = user;
 
     next();
   } catch (error) {
     res.status(500).json({
       success: false,
       message:
-        error instanceof Error ? error.message : "an occur, cant verify email at the moment",
+        error instanceof Error
+          ? error.message
+          : "an occur, can't verify email at the moment",
     });
   } finally {
     client.release();

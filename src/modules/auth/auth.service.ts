@@ -53,7 +53,9 @@ export const signupService = async (
       [data.email],
     );
     let response;
-    if (!checkEmailExist.rows[0].is_verified) {
+
+    // this check is for resend of verification code, so for someone that has signed up before but don't complete their registration but now entered their mail again for signup, do we just update the other columns with the newly sent info and if the email don't exist we just create a user straight up and else{} is handling that
+    if (checkEmailExist.rows[0]) {
       response = await client.query(
         `
             UPDATE users 
@@ -76,7 +78,12 @@ export const signupService = async (
       );
     }
 
-    const { password: dbPassword, ...userData } = response.rows[0];
+    const {
+      password: dbPassword,
+      email_verification_token,
+      email_verification_expires,
+      ...userData
+    } = response.rows[0];
 
     return {
       success: true,
@@ -117,8 +124,6 @@ export const sendVerificationToken = async (
         `,
     });
   } catch (error) {
-    console.log(error);
-
     throw new Error("Failed to send verification email");
   }
 };
@@ -140,7 +145,7 @@ WHERE id = $1
       [id, token],
     );
   } catch (error) {
-    throw new Error("something went wrong from save verification");
+    throw new Error("something went wrong");
     // throw new Error("something went wrong");
   }
 };
