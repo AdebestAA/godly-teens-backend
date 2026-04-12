@@ -1,6 +1,7 @@
 import { string, z } from "zod";
+import { baseSchemaType } from "../../constants/schema";
 
-export const signUpSchema = z.object({
+export const signUpSchema = baseSchemaType.extend({
   body: z.object({
     email: z.string().trim().email({ message: "enter a valid email address" }),
     first_name: z.string().trim().min(1, { message: "field is required" }),

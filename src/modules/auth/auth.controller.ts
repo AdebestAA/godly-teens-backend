@@ -63,6 +63,7 @@ export const signupController = async (
     await client.query("COMMIT");
     // send the verification code
     await sendVerificationToken(responseData.data?.email, token.rawToken);
+    console.log("rawToken", token.rawToken);
 
     res.status(status).json({
       ...responseData,
@@ -79,7 +80,8 @@ export const signupController = async (
 
 export const verifyEmailController = async (req: Request, res: Response) => {
   const verifyEmail = async () => {
-    const user = (req as any).user;
+    const user = req.body;
+
     if (!user?.id) {
       return res.status(400).json({
         success: false,

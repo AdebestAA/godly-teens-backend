@@ -1,5 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import pool from "../configs/db";
+import { signupType } from "../modules/auth/auth.interface";
+import { typedRequestType } from "../types";
 
 export const verifyEmailExist = (shouldExist: boolean) => {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -56,4 +58,46 @@ export const verifyEmailExist = (shouldExist: boolean) => {
       });
     }
   };
+};
+
+export const signUpVerifyEmailExistAndIsVerified = async (
+  req: typedRequestType<signupType["body"]>,
+  res: Response,
+  next: NextFunction,
+) => {
+  const { email } = req.body;
+  console.log(req.body);
+
+  if (!email) {
+    return res.status(400).json({
+      success: false,
+      message: "Email is required",
+    });
+  }
+
+  try {
+    const checkEmailExist = await pool.query(
+      "SELECT * FROM users WHERE email = $1",
+      [email],
+    );
+
+    if (
+      checkEmailExist &&
+      checkEmailExist.rows[0] &&
+      checkEmailExist.rows[0].is_verified
+    ) {
+      return res.status(409).json({
+        success: false,
+        message: "Account is verified Already",
+      });
+    }
+
+    next();
+  } catch (error) {
+    console.error("Database error in verifyEmailExist middleware:", error);
+    res.status(500).json({
+      success: false,
+      message: "Something went wrong, please try again",
+    });
+  }
 };
