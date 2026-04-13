@@ -34,7 +34,7 @@ export const signinService = async (user: any): Promise<typeSignUpService> => {
 
 export const signupService = async (
   data: signupType["body"],
-  client: PoolClient,
+  client?: PoolClient,
 ): Promise<typeSignUpService> => {
   const salt = await bcrypt.genSalt(10);
   const hashedPassword = await bcrypt.hash(data.password, salt);
@@ -48,7 +48,7 @@ export const signupService = async (
 
     // this check is for resend of verification code, so for someone that has signed up before but don't complete their registration but now entered their mail again for signup, do we just update the other columns with the newly sent info and if the email don't exist we just create a user straight up and else{} is handling that
     if (checkEmailExist.rows[0]) {
-      response = await client.query(
+      response = await pool.query(
         `
             UPDATE users 
     SET password = $2,
@@ -60,7 +60,7 @@ export const signupService = async (
         [data.email, hashedPassword, data.first_name, data.last_name],
       );
     } else {
-      response = await client.query(
+      response = await pool.query(
         `
               INSERT INTO users(email,password,first_name,last_name)
               VALUES($1,$2,$3,$4)
@@ -150,10 +150,10 @@ export const sendVerificationToken = async (
 export const saveVerificationToken = async (
   id: string,
   token: string,
-  client: PoolClient,
+  client?: PoolClient,
 ) => {
   try {
-    const result = await client.query(
+    const result = await pool.query(
       `
 UPDATE users
 SET email_verification_token = $2,
