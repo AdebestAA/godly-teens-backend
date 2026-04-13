@@ -97,6 +97,14 @@ export const signInEmailExistsAndPasswordCheck = async (
         message: "Email Doesn't Exist",
       });
     }
+    // check if account is verified
+    if (!checkEmailExist.rows[0].is_verified) {
+      return res.status(401).json({
+        success: false,
+        message: "Account not verified",
+      });
+    }
+
     // compare password
     const isMatch = await bcrypt.compare(
       password,
