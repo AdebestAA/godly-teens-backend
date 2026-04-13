@@ -42,13 +42,13 @@ export const signupController = async (
   req: Request<{}, {}, signupType["body"]>,
   res: Response,
 ) => {
-  const client: PoolClient = await pool.connect();
+  // const client: PoolClient = await pool.connect();
 
   try {
-    await client.query("BEGIN");
-    const { status, ...responseData } = await signupService(req.body, client);
+    // await client.query("BEGIN");
+    const { status, ...responseData } = await signupService(req.body);
     if (!responseData.success || !responseData.data?.email) {
-      await client.query("ROLLBACK");
+      // await client.query("ROLLBACK");/
       res.status(status).json({
         ...responseData,
       });
@@ -60,10 +60,10 @@ export const signupController = async (
     await saveVerificationToken(
       responseData?.data?.id as string,
       token.hashedToken,
-      client,
+      // client,
     );
 
-    await client.query("COMMIT");
+    // await client.query("COMMIT");
     // send the verification code
     await sendVerificationToken(responseData.data?.email, token.rawToken);
     console.log("rawToken", token.rawToken);
@@ -72,12 +72,12 @@ export const signupController = async (
       ...responseData,
     });
   } catch (error) {
-    await client.query("ROLLBACK");
+    // await client.query("ROLLBACK");
     const message =
       error instanceof Error ? error.message : "Something went wrong";
     res.status(500).json({ success: false, message });
   } finally {
-    client.release();
+    // client.release();
   }
 };
 
