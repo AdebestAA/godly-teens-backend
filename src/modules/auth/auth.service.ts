@@ -3,7 +3,12 @@ import { signinType, signupType, typeSignUpService } from "./auth.interface";
 import bcrypt from "bcrypt";
 import { generateToken } from "../../utils/token.util";
 import nodemailer from "nodemailer";
-import { brevo_password, brevo_user, client_url } from "../../constants";
+import {
+  brevo_api_key,
+  brevo_password,
+  brevo_user,
+  client_url,
+} from "../../constants";
 import { PoolClient } from "pg";
 
 const transporter = nodemailer.createTransport({
@@ -92,58 +97,124 @@ export const signupService = async (
   }
 };
 
-// send verification
+// // send verification
+// export const sendVerificationToken = async (
+//   email: string,
+//   rawToken: string,
+//   type: "email_verify" | "password_reset" = "email_verify",
+// ) => {
+//   try {
+//     let response;
+//     if (type == "email_verify") {
+//       response = await transporter.sendMail({
+//         from: "streetopsng@gmail.com",
+//         to: email,
+//         subject: "Verify your email",
+//         html: ` <h2>Verify your email</h2>
+//           <p>Click the link below to verify you email</p>
+
+//           <h1>
+//           <a href="${client_url}auth/email-verify?email=${
+//             email
+//           }&token=${rawToken}">
+//           Verify email
+//           </a>
+//           </h1>
+
+//           `,
+//       });
+//     } else {
+//       response = await transporter.sendMail({
+//         from: "streetopsng@gmail.com",
+//         to: email,
+//         subject: "Reset Password",
+//         html: ` <h2>Reset your password</h2>
+//           <p>Click the link below to Reset Your Password</p>
+
+//           <h1>
+//           <a href="${client_url}auth/forgot-password?email=${
+//             email
+//           }&token=${rawToken}">
+//          Reset Password
+//           </a>
+//           </h1>
+
+//           `,
+//       });
+//     }
+//   } catch (error) {
+//     console.log(error);
+
+//     if (type == "email_verify") {
+//       throw new Error("Failed to send verification email");
+//     } else {
+//       throw new Error("an error occured");
+//     }
+//   }
+// };
+
 export const sendVerificationToken = async (
   email: string,
   rawToken: string,
   type: "email_verify" | "password_reset" = "email_verify",
 ) => {
   try {
-    let response;
-    if (type == "email_verify") {
-      response = await transporter.sendMail({
-        from: "streetopsng@gmail.com",
-        to: email,
-        subject: "Verify your email",
-        html: ` <h2>Verify your email</h2>
-          <p>Click the link below to verify you email</p>
+    const isVerify = type === "email_verify";
 
-          <h1>
-          <a href="${client_url}auth/email-verify?email=${
-            email
-          }&token=${rawToken}">
-          Verify email
-          </a>
-          </h1>
-          
-          `,
-      });
-    } else {
-      response = await transporter.sendMail({
-        from: "streetopsng@gmail.com",
-        to: email,
-        subject: "Reset Password",
-        html: ` <h2>Reset your password</h2>
-          <p>Click the link below to Reset Your Password</p>
+    const subject = isVerify ? "Verify your email" : "Reset Password";
 
-          <h1>
-          <a href="${client_url}auth/forgot-password?email=${
-            email
-          }&token=${rawToken}">
-         Reset Password
-          </a>
-          </h1>
-          
-          `,
-      });
-    }
+    const url = isVerify
+      ? `${client_url}auth/email-verify?email=${email}&token=${rawToken}`
+      : `${client_url}auth/forgot-password?email=${email}&token=${rawToken}`;
+
+    const html = isVerify
+      ? `
+        <h2>Verify your email</h2>
+        <p>Click the link below to verify your email</p>
+        <h1>
+          <a href="${url}">Verify email</a>
+        </h1>
+      `
+      : `
+        <h2>Reset your password</h2>
+        <p>Click the link below to reset your password</p>
+        <h1>
+          <a href="${url}">Reset Password</a>
+        </h1>
+      `;
+
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "api-key": brevo_api_key,
+        // "api-key": process.env.BREVO_API_KEY!,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        sender: {
+          email: "streetopsng@gmail.com",
+          name: "Paige",
+        },
+        to: [{ email }],
+        subject,
+        htmlContent: html,
+      }),
+    });
+
+    // const data = await response.json();
+
+    // console.log("BREVO RESPONSE:", data);
+
+    // if (!response.ok) {
+    //   throw new Error(JSON.stringify(data));
+    // }
   } catch (error) {
-    console.log(error);
+    console.log("EMAIL ERROR:", error);
 
-    if (type == "email_verify") {
+    if (type === "email_verify") {
       throw new Error("Failed to send verification email");
     } else {
-      throw new Error("an error occured");
+      throw new Error("An error occurred");
     }
   }
 };
