@@ -49,10 +49,9 @@ export const signupController = async (
     const { status, ...responseData } = await signupService(req.body);
     if (!responseData.success || !responseData.data?.email) {
       // await client.query("ROLLBACK");/
-      res.status(status).json({
+      return res.status(status).json({
         ...responseData,
       });
-      return;
     }
     // generate token
     const token = generateRawAndHashedTokens();
@@ -60,13 +59,12 @@ export const signupController = async (
     await saveVerificationToken(
       responseData?.data?.id as string,
       token.hashedToken,
-      // client,
     );
 
     // await client.query("COMMIT");
     // send the verification code
     await sendVerificationToken(responseData.data?.email, token.rawToken);
-    console.log("rawToken", token.rawToken);
+    // console.log("rawToken", token.rawToken);
 
     res.status(status).json({
       ...responseData,
