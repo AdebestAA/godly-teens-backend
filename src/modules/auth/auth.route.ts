@@ -4,6 +4,8 @@ import {
   signinController,
   verifyEmailController,
   sendVerificationController,
+  forgotPasswordController,
+  updatePasswordController,
 } from "./auth.controller";
 import { validate } from "../../middlewares/validate.middleware";
 import {
@@ -11,10 +13,15 @@ import {
   signInSchema,
   sendVerificationEmailSchema,
   verifyEmailSchema,
+  forgotPasswordSchema,
+  updatePasswordSchema,
 } from "./auth.validation";
 
 import { emailVerifyMiddleware } from "../../middlewares/email-verify.middleware";
 import {
+  checkEmailExistAndTokenCheck,
+  emailExistsCheckForForgotPassword,
+  signInEmailExistsAndPasswordCheck,
   signUpVerifyEmailExistAndIsVerified,
   verifyEmailExist,
 } from "../../middlewares/verify-email.middleware";
@@ -33,7 +40,7 @@ authRoute.post(
 authRoute.post(
   "/auth/signin",
   validate(signInSchema),
-  verifyEmailExist(true),
+  signInEmailExistsAndPasswordCheck,
   signinController,
 );
 
@@ -51,6 +58,19 @@ authRoute.post(
   validate(verifyEmailSchema),
   emailVerifyMiddleware,
   verifyEmailController,
+);
+
+authRoute.post(
+  "/auth/forgot-password",
+  validate(forgotPasswordSchema),
+  emailExistsCheckForForgotPassword,
+  forgotPasswordController,
+);
+authRoute.put(
+  "/auth/update-password",
+  validate(updatePasswordSchema),
+  checkEmailExistAndTokenCheck,
+  updatePasswordController,
 );
 
 export default authRoute;

@@ -30,3 +30,18 @@ export const verifyEmailSchema = z.object({
     token: z.string().trim().min(1, { message: "token not provided" }),
   }),
 });
+export const forgotPasswordSchema = z.object({
+  body: z.object({
+    email: z.string().trim().email({ message: "invalid email" }),
+  }),
+});
+export const updatePasswordSchema = z.object({
+  body: z.object({
+    email: z.string().trim().email({ message: "invalid email" }),
+    token: z.string().trim().min(1, { message: "token is required" }),
+    password: z
+      .string({ message: "provide new password" })
+      .min(5, { message: "password must be more than 5 characters" }),
+    id: z.string().optional(),
+  }),
+});
