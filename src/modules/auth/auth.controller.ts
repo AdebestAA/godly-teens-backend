@@ -56,11 +56,10 @@ export const signupController = async (
     // generate token
     const token = generateRawAndHashedTokens();
     // save token for user
-    // await saveVerificationToken(
-    //   responseData?.data?.id as string,
-    //   token.hashedToken,
-
-    // );
+    await saveVerificationToken(
+      responseData?.data?.id as string,
+      token.hashedToken,
+    );
 
     // await client.query("COMMIT");
     // send the verification code

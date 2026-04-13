@@ -138,6 +138,8 @@ export const sendVerificationToken = async (
       });
     }
   } catch (error) {
+    console.log(error);
+
     if (type == "email_verify") {
       throw new Error("Failed to send verification email");
     } else {
