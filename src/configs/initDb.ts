@@ -61,7 +61,7 @@ const makePasswordRequired = async () => {
 
 // addTempPasswordForExistingUser();
 
-makePasswordRequired();
+// makePasswordRequired();
 // addPasswordField();
 
 // createUserTable();
@@ -85,3 +85,44 @@ makePasswordRequired();
 // };
 
 // createUser();
+
+const userTokenTableCreation = async () => {
+  try {
+    pool.query(`
+      CREATE TABLE IF NOT EXISTS user_tokens (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  token_type TEXT NOT NULL CHECK (
+    token_type IN ('email_verify', 'password_reset')
+  ),
+  user_id UUID NOT NULL,
+  token_hash TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+      `);
+
+    console.log("table created successfully");
+  } catch (error) {
+    console.log(error, "unable to create table");
+  }
+};
+
+const userTokenTable = async () => {
+  try {
+    const res = await pool.query(`
+      ALTER TABLE user_tokens
+      ADD CONSTRAINT unique_user_token_type
+    UNIQUE (user_id, token_type)
+    `);
+    console.log(res);
+
+    console.log("successful");
+  } catch (error) {
+    console.log(error);
+
+    console.log("something went wrong");
+  }
+};
+
+// userTokenTableCreation();
+// userTokenTable();

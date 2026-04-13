@@ -57,7 +57,7 @@ export const emailVerifyMiddleware = async (
       : null;
 
     // check if code is expired
-    if (!expiresAt || expiresAt > currentDate) {
+    if (!expiresAt || expiresAt < currentDate) {
       return res.status(410).json({
         success: false,
         message: "Token expired",

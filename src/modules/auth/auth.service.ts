@@ -16,21 +16,13 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-export const signinService = async (
-  { password }: signinType["body"],
-  user: any,
-): Promise<typeSignUpService> => {
-  const isMatch = await bcrypt.compare(password, user.password);
-
-  if (!isMatch) {
-    return {
-      success: false,
-      message: "Invalid credentials",
-      status: 401,
-    };
-  }
-
-  const { password: dbPassword, ...userData } = user;
+export const signinService = async (user: any): Promise<typeSignUpService> => {
+  const {
+    password: dbPassword,
+    email_verification_expires,
+    email_verification_token,
+    ...userData
+  } = user;
   const token = generateToken({ id: userData.id, email: userData.email });
 
   return {
@@ -104,31 +96,57 @@ export const signupService = async (
 export const sendVerificationToken = async (
   email: string,
   rawToken: string,
+  type: "email_verify" | "password_reset" = "email_verify",
 ) => {
   try {
-    const response = await transporter.sendMail({
-      from: "streetopsng@gmail.com",
-      to: email,
-      subject: "Verify your email",
-      html: ` <h2>Verify your email</h2>
+    let response;
+    if (type == "email_verify") {
+      response = await transporter.sendMail({
+        from: "streetopsng@gmail.com",
+        to: email,
+        subject: "Verify your email",
+        html: ` <h2>Verify your email</h2>
           <p>Click the link below to verify you email</p>
 
-         <h1>
+          <h1>
           <a href="${client_url}auth/email-verify?email=${
             email
           }&token=${rawToken}">
-            Verify email
+          Verify email
           </a>
-         </h1>
-        
-        `,
-    });
+          </h1>
+          
+          `,
+      });
+    } else {
+      response = await transporter.sendMail({
+        from: "streetopsng@gmail.com",
+        to: email,
+        subject: "Reset Password",
+        html: ` <h2>Reset your password</h2>
+          <p>Click the link below to Reset Your Password</p>
+
+          <h1>
+          <a href="${client_url}auth/forgot-password?email=${
+            email
+          }&token=${rawToken}">
+         Reset Password
+          </a>
+          </h1>
+          
+          `,
+      });
+    }
   } catch (error) {
-    throw new Error("Failed to send verification email");
+    if (type == "email_verify") {
+      throw new Error("Failed to send verification email");
+    } else {
+      throw new Error("an error occured");
+    }
   }
 };
 
-//ave verification
+//save verification
 export const saveVerificationToken = async (
   id: string,
   token: string,
@@ -147,5 +165,33 @@ WHERE id = $1
   } catch (error) {
     throw new Error("something went wrong");
     // throw new Error("something went wrong");
+  }
+};
+
+// save hashedtoken for forgot-password
+
+export const saveHashedToken = async (
+  id: string,
+  hashToken: string,
+  tokenType: "email_verify" | "password_reset",
+  client: PoolClient,
+) => {
+  try {
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+    const response = await client.query(
+      `
+  INSERT INTO user_tokens (user_id,token_type,token_hash,expires_at)
+  VALUES($1,$2,$3,$4)
+  ON CONFLICT (user_id,token_type)
+  DO UPDATE SET
+  token_hash = EXCLUDED.token_hash,
+  expires_at = EXCLUDED.expires_at
+  `,
+      [id, tokenType, hashToken, expiresAt],
+    );
+  } catch (error) {
+    console.log(error);
+
+    throw new Error("sorry,an error occured");
   }
 };

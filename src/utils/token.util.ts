@@ -22,7 +22,7 @@ export const verifyToken = (token: string): any => {
   }
 };
 
-export const generateTokenForVerification =
+export const generateRawAndHashedTokens =
   (): typeGenerateTokenForVerification => {
     const rawToken = crypto.randomBytes(32).toString("hex");
 

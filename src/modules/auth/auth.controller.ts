@@ -4,30 +4,33 @@ import {
   signinService,
   sendVerificationToken,
   saveVerificationToken,
+  saveHashedToken,
 } from "./auth.service";
 import {
   sendVerificationEmailType,
   signupType,
   signinType,
+  forgotPasswordType,
+  typeUser,
+  updatePasswordType,
 } from "./auth.interface";
-import { generateTokenForVerification } from "../../utils/token.util";
+import bcrypt from "bcrypt";
+
 import pool from "../../configs/db";
 import { PoolClient } from "pg";
+import { typedRequestType } from "../../types";
+import { generateRawAndHashedTokens } from "../../utils/token.util";
+import { success } from "zod";
 
 // signin controller
-export const signinController = async (
-  req: Request<{}, {}, signinType["body"]>,
-  res: Response,
-) => {
+export const signinController = async (req: Request, res: Response) => {
   if (!req.body) {
     return res
       .status(400)
       .json({ success: false, message: "request body is required" });
   }
 
-  const user = (req as any).user;
-
-  const { status, ...responseData } = await signinService(req.body, user);
+  const { status, ...responseData } = await signinService(req.body);
 
   res.status(status).json({
     ...responseData,
@@ -52,7 +55,7 @@ export const signupController = async (
       return;
     }
     // generate token
-    const token = generateTokenForVerification();
+    const token = generateRawAndHashedTokens();
     // save token for user
     await saveVerificationToken(
       responseData?.data?.id as string,
@@ -157,7 +160,7 @@ export const sendVerificationController = async (
       });
     }
 
-    const token = generateTokenForVerification();
+    const token = generateRawAndHashedTokens();
 
     await client.query("BEGIN");
     await saveVerificationToken(userId, token.hashedToken, client);
@@ -174,6 +177,87 @@ export const sendVerificationController = async (
     const message =
       error instanceof Error ? error.message : "Something went wrong";
     return res.status(500).json({ success: false, message });
+  } finally {
+    client.release();
+  }
+};
+
+// Forgot Password controller
+export const forgotPasswordController = async (
+  req: typedRequestType<typeUser>,
+  res: Response,
+) => {
+  const { email, id } = req.body;
+  const client: PoolClient = await pool.connect();
+
+  try {
+    // genrate token and save the has
+    const { rawToken, hashedToken } = generateRawAndHashedTokens();
+    // save hashed token
+    await client.query("BEGIN");
+    await saveHashedToken(id, hashedToken, "password_reset", client);
+    await client.query("COMMIT");
+
+    // send verifcation link
+    await sendVerificationToken(email, rawToken, "password_reset");
+
+    res.status(201).json({
+      success: true,
+      message: "reset password mail has been sent to you email",
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    const message =
+      error instanceof Error ? error.message : "Something went wrong";
+    res.status(500).json({
+      status: false,
+      message: message,
+    });
+  } finally {
+    client.release();
+  }
+};
+
+// update password controller
+export const updatePasswordController = async (
+  req: typedRequestType<updatePasswordType["body"]>,
+  res: Response,
+) => {
+  const { email, id, password } = req.body;
+  const client: PoolClient = await pool.connect();
+
+  const salt = await bcrypt.genSalt(10);
+
+  const hashPassword = await bcrypt.hash(password, salt);
+  try {
+    // save hashed token
+    await client.query("BEGIN");
+
+    // update user table
+    await client.query(
+      `
+  UPDATE users
+  SET password = $2
+  WHERE id = $1
+  RETURNING *
+  `,
+      [id, hashPassword],
+    );
+
+    await client.query("COMMIT");
+
+    res.status(201).json({
+      success: true,
+      message: "password reset successful",
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    const message =
+      error instanceof Error ? error.message : "Something went wrong";
+    res.status(500).json({
+      status: false,
+      message: message,
+    });
   } finally {
     client.release();
   }
